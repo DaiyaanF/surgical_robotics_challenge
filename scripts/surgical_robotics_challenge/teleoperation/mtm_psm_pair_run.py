@@ -93,6 +93,13 @@ class ControllerInterface:
         self.psm_2 = psm_arm_r
         self.gui = JointGUI('ECM JP', 4, ["ecm j0", "ecm j1", "ecm j2", "ecm j3"])
         self.update_dt = 1.0 / update_frequency
+        # The loop rarely achieves update_frequency (measured ~119 Hz against a
+        # nominal 200 Hz), and apply_mtm_to_psm_command() moves the tool by
+        # hand velocity * update_dt, so a fixed dt made the tool travel only
+        # ~0.55x the hand distance at 1.0x scale. update_arm_pose() sets
+        # update_dt to the real time since the previous update instead.
+        self._last_update_time = None
+        self._max_update_dt = 0.05  # cap so a stall can't produce a jump
 
         self.cmd1_xyz = self.psm_1.T_t_b_home.p
         self.cmd1_rpy = None
@@ -148,6 +155,10 @@ class ControllerInterface:
         self._teleop_arm(self.leader_2, self.psm_2, self._T2_c_b, idx=2)
 
     def update_arm_pose(self):
+        now = time.monotonic()
+        if self._last_update_time is not None:
+            self.update_dt = min(now - self._last_update_time, self._max_update_dt)
+        self._last_update_time = now
         self.update_T_b_c()
         t1 = Thread(target=self.teleop_pair_1)
         t2 = Thread(target=self.teleop_pair_2)

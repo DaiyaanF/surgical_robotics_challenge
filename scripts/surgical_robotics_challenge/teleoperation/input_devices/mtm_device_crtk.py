@@ -509,10 +509,14 @@ class MTM:
         if mode == TeleopMode.CLUTCH:
             if previous_mode != TeleopMode.CLUTCH:
                 self.free_with_orientation_lock()
+                print('MTM: CLUTCH MODE ENGAGED')
         elif mode == TeleopMode.COAG:
             if previous_mode != TeleopMode.COAG:
-                self.unlock_orientation()
+                self.hold() # See if this works
+                time.sleep(0.1)
                 self.free()
+                self.unlock_orientation()
+                print('MTM: COAG MODE ENGAGED')
         else:
             self.hold()
 
